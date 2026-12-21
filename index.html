@@ -75,7 +75,7 @@ button{font:inherit;font-size:20px;font-weight:600;background:var(--pink);color:
 
 <div id="out" class="list"></div>
 <div class="acts" id="acts" hidden>
-  <button id="allxl" type="button">Baixar relatórios de todos (um PDF por empresa)</button>
+  <button id="allxl" type="button">Baixar todos os relatórios (arquivo .zip)</button>
   <button id="print" type="button" class="sec">Imprimir todos (um por folha)</button>
   <button id="clear" type="button" class="sec">Limpar resultados</button>
 </div>
@@ -109,6 +109,7 @@ button{font:inherit;font-size:20px;font-weight:600;background:var(--pink);color:
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 {
 const FAIXAS=[
@@ -308,7 +309,7 @@ if(!solto)$('print').hidden=true;
 dlP.then(()=>document.body.classList.toggle('nodl',!dl&&!solto));
 async function salvar(nome,bytes){
   if(dl){await dl.save({filename:nome,data:bytes});return true}
-  if(solto){const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
+  if(solto){const u=URL.createObjectURL(new Blob([bytes],{type:nome.endsWith('.zip')?'application/zip':'application/pdf'}));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
   throw {code:'unavailable'};
 }
 const msg=t=>$('dlmsg').textContent=t;
@@ -334,7 +335,20 @@ $('out').addEventListener('click',async e=>{
     setTimeout(()=>b.textContent='Copiar dados',3000);
   }
 });
-$('allxl').addEventListener('click',async()=>{await dlP;const ids=[...$('out').querySelectorAll('.res[id]')].map(x=>x.id).reverse();baixar(ids)});
+$('allxl').addEventListener('click',async()=>{
+  await dlP;const ids=[...$('out').querySelectorAll('.res[id]')].map(x=>x.id).reverse();
+  if(!ids.length)return;
+  if(ids.length===1){baixar(ids);return}
+  if(!window.jspdf||!window.JSZip){msg('O gerador de arquivos não carregou. Recarregue a página e tente de novo.');return}
+  const zip=new JSZip(),usados={};
+  ids.forEach((id,i)=>{msg('Gerando relatório '+(i+1)+' de '+ids.length+'…');
+    let n=nomeArq(dados[id]);if(usados[n]){const k=++usados[n];n=n.replace(/\.pdf$/,' ('+k+').pdf')}else usados[n]=1;
+    zip.file(n,relatorio(dados[id]))});
+  msg('Juntando os arquivos…');
+  const bytes=await zip.generateAsync({type:'uint8array'});
+  const d=new Date(),nome='Relatorios faixa Simples '+String(d.getDate()).padStart(2,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+d.getFullYear()+'.zip';
+  try{await salvar(nome,bytes);msg(ids.length+' relatórios baixados em um arquivo .zip. Abra o .zip para ver os PDFs separados.')}catch(e){falhou(e)}
+});
 $('print').addEventListener('click',()=>{
   window.print();
 });
