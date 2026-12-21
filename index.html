@@ -272,13 +272,9 @@ function relatorio(d){
   titulo('Dados da empresa');
   linha('Empresa',d.nome||'Valores digitados');
   linha('CNPJ',d.cnpj||'-',{zebra:true});
-  linha('Período de apuração',d.mesPA||'-');
   y+=10;
-  titulo('Cálculo da receita dos 12 meses');
-  linha('Receita bruta dos 12 meses anteriores (RBT12)',d.rbt12);
-  linha('(-) Receita de '+(d.alvo||'mês anterior'),-d.sai,{zebra:true});
-  linha('(+) Receita do mês da declaração'+(d.mesPA?' ('+d.mesPA+')':'')+' (RPA)',d.rpa);
-  linha('(=) Receita dos 12 meses'+(d.proxMes?' para '+d.proxMes:' do mês seguinte'),d.novo,{bold:true,top:true});
+  titulo('Receita dos 12 meses');
+  linha('RBT12',d.novo,{bold:true,top:true});
   y+=10;
   // destaque da faixa
   cor(NAVY,'f');doc.rect(0,y,W,36,'F');
